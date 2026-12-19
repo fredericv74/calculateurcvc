@@ -263,9 +263,13 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
             </select>
           </div>
         </div>
-        <div class="grid2 rect-dims" style="margin-bottom:.8rem; display:none;">
-          <div><label>Largeur a (mm)</label><input type="number" class="net-a" value="400" min="1" oninput="recalcAll()" /></div>
-          <div><label>Hauteur b (mm)</label><input type="number" class="net-b" value="200" min="1" oninput="recalcAll()" /></div>
+        <div class="rect-dims" style="margin-bottom:.8rem; display:none; background:var(--card2); padding:.8rem 1rem; border-radius:8px; border:1px solid var(--accent);">
+          <strong style="color:var(--accent); font-size:.9rem;">Dimensions du conduit rectangulaire (EN 1505)</strong>
+          <div class="grid3" style="margin-top:.5rem;">
+            <div><label>Largeur a (mm)</label><input type="number" class="net-a" value="400" min="1" oninput="onRectDimChange('${id}')" onchange="onRectDimChange('${id}')" /></div>
+            <div><label>Hauteur b (mm)</label><input type="number" class="net-b" value="200" min="1" oninput="onRectDimChange('${id}')" onchange="onRectDimChange('${id}')" /></div>
+            <div><label>Diamètre hydraulique Dh (mm) — auto</label><input type="number" class="net-dh" readonly style="background:transparent; font-weight:600; color:var(--accent2);" /></div>
+          </div>
         </div>
 
         <h3>Pertes de charge linéaires</h3>
@@ -383,6 +387,11 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
   };
 
   function getNetDiamM(net) {
+    if (net.querySelector(".net-shape").value === "rect") {
+      const a = (parseFloat(net.querySelector(".net-a").value) || 400) / 1000;
+      const b = (parseFloat(net.querySelector(".net-b").value) || 200) / 1000;
+      return hydDiameter(a, b);
+    }
     return (parseFloat(net.querySelector(".net-diam").value) || 315) / 1000;
   }
 
@@ -419,6 +428,19 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
     recalcAll();
   };
 
+  window.onRectDimChange = function (netId) {
+    const net = document.getElementById(netId);
+    const a = (parseFloat(net.querySelector(".net-a").value) || 400) / 1000;
+    const b = (parseFloat(net.querySelector(".net-b").value) || 200) / 1000;
+    const dh = hydDiameter(a, b);
+    net.querySelector(".net-dh").value = (dh * 1000).toFixed(0);
+    const Q = parseFloat(net.querySelector(".net-flow").value) || 0;
+    const v = velocityFromFlow(Q, dh);
+    net.querySelector(".net-vel").value = v.toFixed(2);
+    syncNetToRows(netId, "vel");
+    recalcAll();
+  };
+
   function recalcAll() {
     const rho = getRho();
     const networks = document.querySelectorAll(".network-block");
@@ -438,7 +460,11 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
       // show/hide rect dims
       const rectDiv = net.querySelector(".rect-dims");
       if (shape === "rect") {
-        rectDiv.style.display = "grid";
+        rectDiv.style.display = "block";
+        const a = (parseFloat(net.querySelector(".net-a").value) || 400) / 1000;
+        const b = (parseFloat(net.querySelector(".net-b").value) || 200) / 1000;
+        const dh = hydDiameter(a, b);
+        net.querySelector(".net-dh").value = (dh * 1000).toFixed(0);
       } else {
         rectDiv.style.display = "none";
       }
