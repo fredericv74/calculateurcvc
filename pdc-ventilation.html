@@ -485,6 +485,13 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
     summaryBody.innerHTML = "";
 
     networks.forEach((net) => {
+      const shape = net.querySelector(".net-shape").value;
+      const rectDiv = net.querySelector(".rect-dims");
+      if (shape === "rect") {
+        rectDiv.style.display = "block";
+      } else {
+        rectDiv.style.display = "none";
+      }
       const nu = parseFloat(net.querySelector(".net-nu").value) || 0.000015;
       const eps = (parseFloat(net.querySelector(".net-eps").value) || 0.15) / 1000; // mm -> m
       const shape = net.querySelector(".net-shape").value;
@@ -493,16 +500,11 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
       const velNet = parseFloat(net.querySelector(".net-vel").value) || 0;
       const lenNet = parseFloat(net.querySelector(".net-length").value) || 0;
 
-      // show/hide rect dims
-      const rectDiv = net.querySelector(".rect-dims");
       if (shape === "rect") {
-        rectDiv.style.display = "block";
         const a = (parseFloat(net.querySelector(".net-a").value) || 400) / 1000;
         const b = (parseFloat(net.querySelector(".net-b").value) || 200) / 1000;
         const dh = hydDiameter(a, b);
         net.querySelector(".net-dh").value = (dh * 1000).toFixed(0);
-      } else {
-        rectDiv.style.display = "none";
       }
 
       // Update network name label
