@@ -237,9 +237,9 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
       <div class="network-body open" id="${id}-body">
         <div class="grid4" style="margin-bottom:.8rem">
           <div><label>Nom du réseau</label><input class="net-name" value="Réseau ${networkCount}" oninput="recalcAll()" /></div>
-          <div><label>Débit total (m³/h)</label><input type="number" class="net-flow" value="1000" min="0" step="10" oninput="syncNetToRows('${id}','flow'); recalcAll()" /></div>
+          <div><label>Débit total (m³/h)</label><input type="number" class="net-flow" value="1000" min="0" step="10" oninput="onFlowChange('${id}')" onchange="onFlowChange('${id}')" /></div>
           <div><label>Diamètre gaine (mm) — normes EN 1505</label>
-            <select class="net-diam" onchange="syncNetToRows('${id}','diam'); recalcAll()">
+            <select class="net-diam" onchange="onDiamChange('${id}')">
               <option value="80">80</option><option value="100">100</option><option value="125">125</option>
               <option value="140">140</option><option value="160">160</option><option value="180">180</option>
               <option value="200">200</option><option value="224">224</option><option value="250">250</option>
@@ -250,7 +250,7 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
               <option value="1120">1120</option><option value="1250">1250</option>
             </select>
           </div>
-          <div><label>Vitesse cible (m/s)</label><input type="number" class="net-vel" value="4" min="0.1" step="0.1" oninput="syncNetToRows('${id}','vel'); recalcAll()" /></div>
+          <div><label>Vitesse (m/s) — auto depuis débit/diamètre</label><input type="number" class="net-vel" value="4" min="0.1" step="0.1" oninput="onVelChange('${id}')" onchange="onVelChange('${id}')" /></div>
         </div>
         <div class="grid4" style="margin-bottom:.8rem">
           <div><label>Rugosité ε (mm) — galva: 0.15</label><input type="number" class="net-eps" value="0.15" step="0.01" oninput="recalcAll()" /></div>
@@ -380,6 +380,43 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
     } else if (field === "vel") {
       net.querySelectorAll(".s-vel").forEach(i => i.value = val);
     }
+  };
+
+  function getNetDiamM(net) {
+    return (parseFloat(net.querySelector(".net-diam").value) || 315) / 1000;
+  }
+
+  window.onFlowChange = function (netId) {
+    const net = document.getElementById(netId);
+    const Q = parseFloat(net.querySelector(".net-flow").value) || 0;
+    const D = getNetDiamM(net);
+    const v = velocityFromFlow(Q, D);
+    net.querySelector(".net-vel").value = v.toFixed(2);
+    syncNetToRows(netId, "flow");
+    syncNetToRows(netId, "vel");
+    recalcAll();
+  };
+
+  window.onVelChange = function (netId) {
+    const net = document.getElementById(netId);
+    const v = parseFloat(net.querySelector(".net-vel").value) || 0;
+    const D = getNetDiamM(net);
+    const Q = flowFromVelocity(v, D);
+    net.querySelector(".net-flow").value = Q.toFixed(0);
+    syncNetToRows(netId, "flow");
+    syncNetToRows(netId, "vel");
+    recalcAll();
+  };
+
+  window.onDiamChange = function (netId) {
+    const net = document.getElementById(netId);
+    const D = getNetDiamM(net);
+    const Q = parseFloat(net.querySelector(".net-flow").value) || 0;
+    const v = velocityFromFlow(Q, D);
+    net.querySelector(".net-vel").value = v.toFixed(2);
+    syncNetToRows(netId, "diam");
+    syncNetToRows(netId, "vel");
+    recalcAll();
   };
 
   function recalcAll() {
