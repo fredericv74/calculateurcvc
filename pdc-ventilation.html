@@ -257,7 +257,7 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
           <div><label>Viscosité cinématique ν (m²/s) — 20°C: 1.5e-5</label><input type="number" class="net-nu" value="0.000015" step="0.0000001" oninput="recalcAll()" /></div>
           <div><label>Longueur totale (m)</label><input type="number" class="net-length" value="20" min="0" step="0.1" oninput="recalcAll()" /></div>
           <div><label>Type de section</label>
-            <select class="net-shape" onchange="recalcAll()">
+            <select class="net-shape" onchange="onShapeChange('${id}')">
               <option value="circ">Circulaire</option>
               <option value="rect">Rectangulaire</option>
             </select>
@@ -437,6 +437,42 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
     const Q = parseFloat(net.querySelector(".net-flow").value) || 0;
     const v = velocityFromFlow(Q, dh);
     net.querySelector(".net-vel").value = v.toFixed(2);
+    syncNetToRows(netId, "vel");
+    recalcAll();
+  };
+
+  window.onShapeChange = function (netId) {
+    const net = document.getElementById(netId);
+    const shape = net.querySelector(".net-shape").value;
+    const Q = parseFloat(net.querySelector(".net-flow").value) || 0;
+    if (shape === "rect") {
+      // Circulaire -> Rectangulaire : conserver la section, a = D, b = S/D
+      const Dmm = parseFloat(net.querySelector(".net-diam").value) || 315;
+      const D = Dmm / 1000;
+      const S = Math.PI * D * D / 4;
+      const a = D;
+      const b = S / D;
+      net.querySelector(".net-a").value = (a * 1000).toFixed(0);
+      net.querySelector(".net-b").value = (b * 1000).toFixed(0);
+      const dh = hydDiameter(a, b);
+      net.querySelector(".net-dh").value = (dh * 1000).toFixed(0);
+      const v = velocityFromFlow(Q, dh);
+      net.querySelector(".net-vel").value = v.toFixed(2);
+    } else {
+      // Rectangulaire -> Circulaire : diamètre = diamètre hydraulique
+      const a = (parseFloat(net.querySelector(".net-a").value) || 400) / 1000;
+      const b = (parseFloat(net.querySelector(".net-b").value) || 200) / 1000;
+      const dh = hydDiameter(a, b);
+      const Dmm = dh * 1000;
+      // trouver le diamètre normalisé le plus proche
+      const std = [80,100,125,140,160,180,200,224,250,280,315,355,400,450,500,560,630,710,800,900,1000,1120,1250];
+      let closest = std[0];
+      std.forEach(d => { if (Math.abs(d - Dmm) < Math.abs(closest - Dmm)) closest = d; });
+      net.querySelector(".net-diam").value = closest;
+      const v = velocityFromFlow(Q, closest / 1000);
+      net.querySelector(".net-vel").value = v.toFixed(2);
+      syncNetToRows(netId, "diam");
+    }
     syncNetToRows(netId, "vel");
     recalcAll();
   };
