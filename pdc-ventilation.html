@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Calcul Pdc Ventilation — Projet CVC</title>
+<style>
+:root {
+  --bg: #1a1d23;
+  --card: #252a33;
+  --card2: #2d333f;
+  --border: #3d4552;
+  --accent: #1E90FF;
+  --accent2: #00c48c;
+  --warn: #f0ad4e;
+  --danger: #e74c3c;
+  --text: #e8ecf1;
+  --dim: #8b95a5;
+  --radius: 10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  padding: 1.5rem;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+h1 { font-size: 1.6rem; margin-bottom: .3rem; }
+h1 .accent { color: var(--accent); }
+h2 { font-size: 1.15rem; margin: 1.2rem 0 .6rem; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: .3rem; }
+h3 { font-size: 1rem; margin: .8rem 0 .4rem; color: var(--accent2); }
+.subtitle { color: var(--dim); font-size: .9rem; margin-bottom: 1rem; }
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.2rem;
+  margin-bottom: 1rem;
+}
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; }
+@media (max-width: 800px) { .grid2, .grid3, .grid4 { grid-template-columns: 1fr; } }
+label { display: block; font-size: .8rem; color: var(--dim); margin-bottom: .2rem; }
+input, select {
+  width: 100%;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: .45rem .6rem;
+  border-radius: 6px;
+  font-size: .9rem;
+}
+input:focus, select:focus { outline: none; border-color: var(--accent); }
+.btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: .5rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: .88rem;
+  transition: opacity .15s;
+}
+.btn:hover { opacity: .85; }
+.btn.secondary { background: var(--card2); border: 1px solid var(--border); color: var(--text); }
+.btn.danger { background: var(--danger); }
+.btn.small { padding: .25rem .6rem; font-size: .78rem; }
+.btn-row { display: flex; gap: .5rem; flex-wrap: wrap; margin: .6rem 0; }
+table { width: 100%; border-collapse: collapse; font-size: .85rem; margin: .5rem 0; }
+th, td { border: 1px solid var(--border); padding: .35rem .5rem; text-align: left; }
+th { background: var(--card2); font-weight: 600; font-size: .8rem; color: var(--dim); }
+td input, td select { padding: .25rem .4rem; font-size: .82rem; }
+.total-row td { font-weight: 700; background: rgba(30,144,255,.12); }
+.network-block { border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 1rem; }
+.network-header {
+  display: flex; justify-content: space-between; align-items: center;
+  background: var(--card2); padding: .6rem 1rem; border-radius: var(--radius) var(--radius) 0 0;
+  cursor: pointer;
+}
+.network-header h3 { margin: 0; }
+.network-body { padding: 1rem; display: none; }
+.network-body.open { display: block; }
+.badge {
+  background: var(--accent); color: #fff; border-radius: 12px;
+  padding: .1rem .6rem; font-size: .75rem; font-weight: 600;
+}
+.badge.total { background: var(--accent2); }
+.badge.warn { background: var(--warn); color: #222; }
+.summary-table th { background: var(--accent); color: #fff; }
+.export-bar { position: sticky; top: 0; background: var(--bg); padding: .6rem 0; z-index: 10; border-bottom: 1px solid var(--border); margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.hint { font-size: .75rem; color: var(--dim); }
+.formula { font-family: monospace; font-size: .8rem; color: var(--dim); background: var(--card2); padding: .3rem .6rem; border-radius: 4px; display: inline-block; margin: .2rem 0; }
+.zeta-ref { font-size: .78rem; }
+.zeta-ref td { padding: .2rem .5rem; }
+</style>
+</head>
+<body>
+
+<div class="export-bar">
+  <div>
+    <h1>Calcul des <span class="accent">Pertes de Charge</span> — Réseaux de Ventilation</h1>
+    <div class="subtitle">Projet CVC — Pdc linéaires &amp; singulières — Export Excel</div>
+  </div>
+  <div class="btn-row">
+    <button class="btn" id="btnExportExcel">📊 Exporter Excel (CSV)</button>
+    <button class="btn secondary" id="btnAddNetwork">+ Ajouter un réseau</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Informations du projet</h2>
+  <div class="grid3">
+    <div><label>Nom du projet CVC</label><input id="projectName" value="Projet CVC — " /></div>
+    <div><label>Affaire / Référence</label><input id="projectRef" value="" placeholder="Ex: AFF-2025-001" /></div>
+    <div><label>Masse volumique air ρ (kg/m³)</label><input id="rhoAir" type="number" value="1.2" step="0.01" /></div>
+  </div>
+</div>
+
+<div id="networksContainer"></div>
+
+<div class="card">
+  <h2>Récapitulatif du projet</h2>
+  <table class="summary-table" id="summaryTable">
+    <thead>
+      <tr>
+        <th>Réseau</th><th>Débit (m³/h)</th><th>Longueur totale (m)</th>
+        <th>Pdc linéaires (Pa)</th><th>Pdc singulières (Pa)</th><th>Pdc totale (Pa)</th><th>Pdc totale (mmCE)</th>
+      </tr>
+    </thead>
+    <tbody id="summaryBody">
+      <tr><td colspan="7" class="hint">Aucun réseau ajouté.</td></tr>
+    </tbody>
+    <tfoot id="summaryFoot"></tfoot>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Références — Coefficients ζ (pertes de charge singulières)</h2>
+  <table class="zeta-ref">
+    <thead><tr><th>Élément</th><th>ζ</th><th>Élément</th><th>ζ</th></tr></thead>
+    <tbody>
+      <tr><td>Coude 90° lisse (R/D=1.5)</td><td>0.30</td><td>Té passage direct</td><td>0.10 – 0.30</td></tr>
+      <tr><td>Coude 45°</td><td>0.15</td><td>Té dérivation 90°</td><td>0.80 – 1.00</td></tr>
+      <tr><td>Rétrécissement brusque</td><td>0.50</td><td>Élargissement brusque</td><td>0.30 – 1.00</td></tr>
+      <tr><td>Clapet anti-retour</td><td>0.20 – 2.0</td><td>Registre / volet</td><td>0.50 – 2.5</td></tr>
+      <tr><td>Bouche de soufflage / reprise</td><td>0.50 – 2.00</td><td>Silencieux</td><td>0.40 – 0.60</td></tr>
+      <tr><td>Filtre propre</td><td>0.50 – 1.00</td><td>Batterie chaude/froide</td><td>0.30 – 0.50</td></tr>
+    </tbody>
+  </table>
+  <p class="hint" style="margin-top:.5rem">Formule : Δp<sub>sing</sub> = ζ · ρ · v² / 2 &nbsp;|&nbsp; Δp<sub>lin</sub> = λ · (L/D) · ρ · v² / 2 &nbsp;|&nbsp; 1 mmCE ≈ 9.81 Pa</p>
+</div>
+
+<script>
+(function () {
+  let networkCount = 0;
+  const RHO_DEFAULT = 1.2;
+
+  const ZETA_TYPES = [
+    { label: "Coude 90° lisse", zeta: 0.30 },
+    { label: "Coude 45°", zeta: 0.15 },
+    { label: "Té passage direct", zeta: 0.20 },
+    { label: "Té dérivation 90°", zeta: 0.90 },
+    { label: "Rétrécissement brusque", zeta: 0.50 },
+    { label: "Élargissement brusque", zeta: 0.50 },
+    { label: "Clapet anti-retour", zeta: 1.00 },
+    { label: "Registre / volet", zeta: 1.00 },
+    { label: "Bouche soufflage/reprise", zeta: 1.00 },
+    { label: "Silencieux", zeta: 0.50 },
+    { label: "Filtre", zeta: 0.80 },
+    { label: "Batterie chaude/froide", zeta: 0.40 },
+    { label: "Autre (ζ manuel)", zeta: 1.00 }
+  ];
+
+  function getRho() {
+    return parseFloat(document.getElementById("rhoAir").value) || RHO_DEFAULT;
+  }
+
+  // Colebrook approximation (Swamee-Jain) for friction factor
+  function frictionFactor(Re, eps, D) {
+    if (Re <= 0) return 0;
+    if (Re < 2300) return 64 / Re; // laminar
+    // Swamee-Jain approximation
+    const relRough = eps / D;
+    const term = relRough / 3.7 + 5.74 / Math.pow(Re, 0.9);
+    return 0.25 / Math.pow(Math.log10(term), 2);
+  }
+
+  function reynolds(v, D, nu) {
+    return (v * D) / nu;
+  }
+
+  // Circular duct: D in m, Q in m3/s, v in m/s
+  function velocityFromFlow(Q_m3h, D_m) {
+    const Q = Q_m3h / 3600;
+    const area = Math.PI * D_m * D_m / 4;
+    return area > 0 ? Q / area : 0;
+  }
+
+  function flowFromVelocity(v, D_m) {
+    const area = Math.PI * D_m * D_m / 4;
+    return v * area * 3600; // m3/h
+  }
+
+  // Hydraulic diameter for rectangular ducts
+  function hydDiameter(a, b) { return (2 * a * b) / (a + b); }
+
+  function pdcLineaire(L, D, v, rho, eps, nu) {
+    if (L <= 0 || D <= 0 || v <= 0) return 0;
+    const Re = reynolds(v, D, nu);
+    const lambda = frictionFactor(Re, eps, D);
+    return lambda * (L / D) * rho * v * v / 2;
+  }
+
+  function pdcSinguliere(zeta, v, rho) {
+    return zeta * rho * v * v / 2;
+  }
+
+  function addNetwork() {
+    networkCount++;
+    const id = "net" + networkCount;
+    const container = document.getElementById("networksContainer");
+    const div = document.createElement("div");
+    div.className = "network-block";
+    div.id = id;
+    div.innerHTML = `
+      <div class="network-header" onclick="toggleNetwork('${id}')">
+        <h3>Réseau #${networkCount} — <span class="net-name-label">Réseau ${networkCount}</span></h3>
+        <div>
+          <span class="badge total net-total-badge">0 Pa</span>
+          <button class="btn danger small" onclick="event.stopPropagation(); removeNetwork('${id}')">✕ Suppr.</button>
+        </div>
+      </div>
+      <div class="network-body open" id="${id}-body">
+        <div class="grid4" style="margin-bottom:.8rem">
+          <div><label>Nom du réseau</label><input class="net-name" value="Réseau ${networkCount}" oninput="recalcAll()" /></div>
+          <div><label>Débit total (m³/h)</label><input type="number" class="net-flow" value="1000" min="0" step="10" oninput="recalcAll()" /></div>
+          <div><label>Diamètre gaine (mm)</label><input type="number" class="net-diam" value="315" min="1" step="1" oninput="recalcAll()" /></div>
+          <div><label>Vitesse cible (m/s)</label><input type="number" class="net-vel" value="4" min="0.1" step="0.1" oninput="recalcAll()" /></div>
+        </div>
+        <div class="grid4" style="margin-bottom:.8rem">
+          <div><label>Rugosité ε (mm) — galva: 0.15</label><input type="number" class="net-eps" value="0.15" step="0.01" /></div>
+          <div><label>Viscosité cinématique ν (m²/s) — 20°C: 1.5e-5</label><input type="number" class="net-nu" value="0.000015" step="0.0000001" /></div>
+          <div><label>Longueur totale (m)</label><input type="number" class="net-length" value="20" min="0" step="0.1" oninput="recalcAll()" /></div>
+          <div><label>Type de section</label>
+            <select class="net-shape" onchange="recalcAll()">
+              <option value="circ">Circulaire</option>
+              <option value="rect">Rectangulaire</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid2 rect-dims" style="margin-bottom:.8rem; display:none;">
+          <div><label>Largeur a (mm)</label><input type="number" class="net-a" value="400" min="1" oninput="recalcAll()" /></div>
+          <div><label>Hauteur b (mm)</label><input type="number" class="net-b" value="200" min="1" oninput="recalcAll()" /></div>
+        </div>
+
+        <h3>Pertes de charge linéaires</h3>
+        <table class="lin-table">
+          <thead><tr>
+            <th>Tronçon</th><th>Longueur L (m)</th><th>Diamètre D (mm)</th><th>Débit (m³/h)</th><th>Vitesse v (m/s)</th><th>Re</th><th>λ</th><th>Pdc lin. (Pa)</th><th></th>
+          </tr></thead>
+          <tbody class="lin-body"></tbody>
+        </table>
+        <div class="btn-row">
+          <button class="btn secondary small" onclick="addLinRow('${id}')">+ Tronçon linéaire</button>
+          <span class="hint">Le premier tronçon reprend les valeurs du réseau.</span>
+        </div>
+
+        <h3>Pertes de charge singulières</h3>
+        <table class="sing-table">
+          <thead><tr>
+            <th>Élément</th><th>Type</th><th>ζ</th><th>Qté</th><th>Vitesse v (m/s)</th><th>Pdc sing. (Pa)</th><th></th>
+          </tr></thead>
+          <tbody class="sing-body"></tbody>
+        </table>
+        <div class="btn-row">
+          <button class="btn secondary small" onclick="addSingRow('${id}')">+ Élément singulier</button>
+        </div>
+
+        <div class="card" style="background:var(--card2); margin-top:.8rem;">
+          <div class="grid4">
+            <div><label>Σ Pdc linéaires (Pa)</label><input class="res-lin" readonly value="0" /></div>
+            <div><label>Σ Pdc singulières (Pa)</label><input class="res-sing" readonly value="0" /></div>
+            <div><label>Pdc totale réseau (Pa)</label><input class="res-tot" readonly value="0" style="font-weight:700; color:var(--accent2);" /></div>
+            <div><label>Pdc totale (mmCE)</label><input class="res-mmce" readonly value="0" /></div>
+          </div>
+        </div>
+      </div>
+    `;
+    container.appendChild(div);
+    addLinRow(id);
+    addSingRow(id);
+    recalcAll();
+  }
+
+  window.toggleNetwork = function (id) {
+    document.getElementById(id + "-body").classList.toggle("open");
+  };
+
+  window.removeNetwork = function (id) {
+    if (confirm("Supprimer ce réseau et tous ses tronçons ?")) {
+      document.getElementById(id).remove();
+      recalcAll();
+    }
+  };
+
+  window.addLinRow = function (netId) {
+    const net = document.getElementById(netId);
+    const tbody = net.querySelector(".lin-body");
+    const row = document.createElement("tr");
+    const idx = tbody.children.length + 1;
+    // default values from network header
+    const dNet = parseFloat(net.querySelector(".net-diam").value) || 315;
+    const qNet = parseFloat(net.querySelector(".net-flow").value) || 1000;
+    const lNet = parseFloat(net.querySelector(".net-length").value) || 20;
+    row.innerHTML = `
+      <td>T${idx}</td>
+      <td><input type="number" class="l-len" value="${lNet / Math.max(tbody.children.length + 1, 1)}" min="0" step="0.1" oninput="recalcAll()" /></td>
+      <td><input type="number" class="l-diam" value="${dNet}" min="1" oninput="recalcAll()" /></td>
+      <td><input type="number" class="l-flow" value="${qNet}" min="0" step="10" oninput="recalcAll()" /></td>
+      <td><input type="number" class="l-vel" value="" readonly style="background:transparent;" /></td>
+      <td><input type="number" class="l-re" value="" readonly style="background:transparent;" /></td>
+      <td><input type="number" class="l-lambda" value="" readonly style="background:transparent;" step="0.001" /></td>
+      <td><input type="number" class="l-pdc" value="0" readonly style="background:transparent; font-weight:600;" /></td>
+      <td><button class="btn danger small" onclick="this.closest('tr').remove(); recalcAll();">✕</button></td>
+    `;
+    tbody.appendChild(row);
+    recalcAll();
+  };
+
+  window.addSingRow = function (netId) {
+    const net = document.getElementById(netId);
+    const tbody = net.querySelector(".sing-body");
+    const row = document.createElement("tr");
+    const idx = tbody.children.length + 1;
+    const vNet = parseFloat(net.querySelector(".net-vel").value) || 4;
+    let options = ZETA_TYPES.map((t, i) => `<option value="${i}" data-zeta="${t.zeta}">${t.label} (ζ=${t.zeta})</option>`).join("");
+    row.innerHTML = `
+      <td>Élément ${idx}</td>
+      <td><select class="s-type" onchange="onZetaChange(this)">${options}</select></td>
+      <td><input type="number" class="s-zeta" value="0.3" min="0" step="0.01" oninput="recalcAll()" /></td>
+      <td><input type="number" class="s-qty" value="1" min="1" step="1" oninput="recalcAll()" /></td>
+      <td><input type="number" class="s-vel" value="${vNet}" min="0.1" step="0.1" oninput="recalcAll()" /></td>
+      <td><input type="number" class="s-pdc" value="0" readonly style="background:transparent; font-weight:600;" /></td>
+      <td><button class="btn danger small" onclick="this.closest('tr').remove(); recalcAll();">✕</button></td>
+    `;
+    tbody.appendChild(row);
+    recalcAll();
+  };
+
+  window.onZetaChange = function (sel) {
+    const zeta = sel.options[sel.selectedIndex].getAttribute("data-zeta");
+    sel.closest("tr").querySelector(".s-zeta").value = zeta;
+    recalcAll();
+  };
+
+  function recalcAll() {
+    const rho = getRho();
+    const networks = document.querySelectorAll(".network-block");
+    let grandLin = 0, grandSing = 0, grandTot = 0;
+    const summaryBody = document.getElementById("summaryBody");
+    summaryBody.innerHTML = "";
+
+    networks.forEach((net) => {
+      const nu = parseFloat(net.querySelector(".net-nu").value) || 0.000015;
+      const eps = (parseFloat(net.querySelector(".net-eps").value) || 0.15) / 1000; // mm -> m
+      const shape = net.querySelector(".net-shape").value;
+      const diamMm = parseFloat(net.querySelector(".net-diam").value) || 315;
+      const flowNet = parseFloat(net.querySelector(".net-flow").value) || 0;
+      const velNet = parseFloat(net.querySelector(".net-vel").value) || 0;
+      const lenNet = parseFloat(net.querySelector(".net-length").value) || 0;
+
+      // show/hide rect dims
+      const rectDiv = net.querySelector(".rect-dims");
+      if (shape === "rect") {
+        rectDiv.style.display = "grid";
+      } else {
+        rectDiv.style.display = "none";
+      }
+
+      // Update network name label
+      const name = net.querySelector(".net-name").value;
+      net.querySelector(".net-name-label").textContent = name;
+
+      let sumLin = 0, sumSing = 0, totalLen = 0;
+
+      // Linear rows
+      net.querySelectorAll(".lin-body tr").forEach((tr) => {
+        const L = parseFloat(tr.querySelector(".l-len").value) || 0;
+        let Dmm = parseFloat(tr.querySelector(".l-diam").value) || diamMm;
+        const Q = parseFloat(tr.querySelector(".l-flow").value) || 0;
+        let D = Dmm / 1000;
+        if (shape === "rect") {
+          const a = (parseFloat(net.querySelector(".net-a").value) || 400) / 1000;
+          const b = (parseFloat(net.querySelector(".net-b").value) || 200) / 1000;
+          D = hydDiameter(a, b);
+          Dmm = D * 1000;
+          tr.querySelector(".l-diam").value = Dmm.toFixed(1);
+        }
+        const v = velocityFromFlow(Q, D);
+        const Re = reynolds(v, D, nu);
+        const lambda = frictionFactor(Re, eps, D);
+        const pdc = pdcLineaire(L, D, v, rho, eps, nu);
+        tr.querySelector(".l-vel").value = v.toFixed(2);
+        tr.querySelector(".l-re").value = Re.toFixed(0);
+        tr.querySelector(".l-lambda").value = lambda.toFixed(4);
+        tr.querySelector(".l-pdc").value = pdc.toFixed(1);
+        sumLin += pdc;
+        totalLen += L;
+      });
+
+      // Singular rows
+      net.querySelectorAll(".sing-body tr").forEach((tr) => {
+        const zeta = parseFloat(tr.querySelector(".s-zeta").value) || 0;
+        const qty = parseFloat(tr.querySelector(".s-qty").value) || 1;
+        const v = parseFloat(tr.querySelector(".s-vel").value) || velNet;
+        const pdc = pdcSinguliere(zeta, v, rho) * qty;
+        tr.querySelector(".s-pdc").value = pdc.toFixed(1);
+        sumSing += pdc;
+      });
+
+      const total = sumLin + sumSing;
+      const mmce = total / 9.81;
+      net.querySelector(".res-lin").value = sumLin.toFixed(1);
+      net.querySelector(".res-sing").value = sumSing.toFixed(1);
+      net.querySelector(".res-tot").value = total.toFixed(1);
+      net.querySelector(".res-mmce").value = mmce.toFixed(1);
+      net.querySelector(".net-total-badge").textContent = total.toFixed(0) + " Pa";
+
+      grandLin += sumLin;
+      grandSing += sumSing;
+      grandTot += total;
+
+      // Summary row
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${name}</td>
+        <td>${flowNet.toFixed(0)}</td>
+        <td>${totalLen.toFixed(1)}</td>
+        <td>${sumLin.toFixed(1)}</td>
+        <td>${sumSing.toFixed(1)}</td>
+        <td style="font-weight:700;">${total.toFixed(1)}</td>
+        <td>${mmce.toFixed(1)}</td>
+      `;
+      summaryBody.appendChild(tr);
+    });
+
+    const foot = document.getElementById("summaryFoot");
+    if (networks.length > 0) {
+      foot.innerHTML = `
+        <tr class="total-row">
+          <td>TOTAL PROJET</td><td></td><td></td>
+          <td>${grandLin.toFixed(1)}</td>
+          <td>${grandSing.toFixed(1)}</td>
+          <td>${grandTot.toFixed(1)}</td>
+          <td>${(grandTot / 9.81).toFixed(1)}</td>
+        </tr>`;
+    } else {
+      foot.innerHTML = "";
+      summaryBody.innerHTML = '<tr><td colspan="7" class="hint">Aucun réseau ajouté.</td></tr>';
+    }
+  }
+
+  document.getElementById("btnAddNetwork").addEventListener("click", addNetwork);
+  document.getElementById("rhoAir").addEventListener("input", recalcAll);
+
+  document.getElementById("btnExportExcel").addEventListener("click", function () {
+    const projectName = document.getElementById("projectName").value || "Projet CVC";
+    const projectRef = document.getElementById("projectRef").value || "";
+    const rho = getRho();
+    const networks = document.querySelectorAll(".network-block");
+
+    let csv = [];
+    // Excel FR uses semicolon separator
+    csv.push(`Projet;${projectName}`);
+    csv.push(`Référence;${projectRef}`);
+    csv.push(`Masse volumique air (kg/m3);${rho}`);
+    csv.push(`Date d'export;${new Date().toISOString().slice(0, 10)}`);
+    csv.push("");
+    csv.push("RÉCAPITULATIF PAR RÉSEAU");
+    csv.push("Réseau;Débit (m3/h);Longueur totale (m);Pdc linéaires (Pa);Pdc singulières (Pa);Pdc totale (Pa);Pdc totale (mmCE)");
+    let gLin = 0, gSing = 0, gTot = 0;
+    networks.forEach((net) => {
+      const name = net.querySelector(".net-name").value;
+      const flow = parseFloat(net.querySelector(".net-flow").value) || 0;
+      let totLen = 0;
+      net.querySelectorAll(".l-len").forEach(i => totLen += parseFloat(i.value) || 0);
+      const lin = parseFloat(net.querySelector(".res-lin").value) || 0;
+      const sing = parseFloat(net.querySelector(".res-sing").value) || 0;
+      const tot = parseFloat(net.querySelector(".res-tot").value) || 0;
+      gLin += lin; gSing += sing; gTot += tot;
+      csv.push(`"${name}";${flow.toFixed(0)};${totLen.toFixed(1)};${lin.toFixed(1)};${sing.toFixed(1)};${tot.toFixed(1)};${(tot/9.81).toFixed(1)}`);
+    });
+    csv.push(`TOTAL PROJET;;;${gLin.toFixed(1)};${gSing.toFixed(1)};${gTot.toFixed(1)};${(gTot/9.81).toFixed(1)}`);
+    csv.push("");
+
+    networks.forEach((net, ni) => {
+      const name = net.querySelector(".net-name").value;
+      csv.push(`DÉTAIL RÉSEAU: ${name}`);
+      csv.push("PDc LINÉAIRES");
+      csv.push("Tronçon;Longueur L (m);Diamètre D (mm);Débit (m3/h);Vitesse v (m/s);Re;Lambda;Pdc lin (Pa)");
+      net.querySelectorAll(".lin-body tr").forEach((tr, i) => {
+        csv.push([
+          `T${i+1}`,
+          tr.querySelector(".l-len").value,
+          tr.querySelector(".l-diam").value,
+          tr.querySelector(".l-flow").value,
+          tr.querySelector(".l-vel").value,
+          tr.querySelector(".l-re").value,
+          tr.querySelector(".l-lambda").value,
+          tr.querySelector(".l-pdc").value
+        ].join(";"));
+      });
+      csv.push("");
+      csv.push("PDc SINGULIÈRES");
+      csv.push("Élément;Type;Zeta;Qté;Vitesse v (m/s);Pdc sing (Pa)");
+      net.querySelectorAll(".sing-body tr").forEach((tr, i) => {
+        csv.push([
+          `Élément ${i+1}`,
+          `"${tr.querySelector(".s-type").options[tr.querySelector(".s-type").selectedIndex].text}"`,
+          tr.querySelector(".s-zeta").value,
+          tr.querySelector(".s-qty").value,
+          tr.querySelector(".s-vel").value,
+          tr.querySelector(".s-pdc").value
+        ].join(";"));
+      });
+      csv.push("");
+    });
+
+    const blob = new Blob(["\ufeff" + csv.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Pdc_Ventilation_${projectRef || "projet"}_${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  // Demo: add one network on load
+  addNetwork();
+})();
+</script>
+</body>
+</html>
