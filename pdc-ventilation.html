@@ -309,8 +309,6 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
       </div>
     `;
     container.appendChild(div);
-    addLinRow(id);
-    addSingRow(id);
     recalcAll();
   }
 
@@ -404,8 +402,6 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
     const D = getNetDiamM(net);
     const v = velocityFromFlow(Q, D);
     net.querySelector(".net-vel").value = v.toFixed(2);
-    syncNetToRows(netId, "flow");
-    syncNetToRows(netId, "vel");
     recalcAll();
   };
 
@@ -415,8 +411,6 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
     const D = getNetDiamM(net);
     const Q = flowFromVelocity(v, D);
     net.querySelector(".net-flow").value = Q.toFixed(0);
-    syncNetToRows(netId, "flow");
-    syncNetToRows(netId, "vel");
     recalcAll();
   };
 
@@ -426,8 +420,6 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
     const Q = parseFloat(net.querySelector(".net-flow").value) || 0;
     const v = velocityFromFlow(Q, D);
     net.querySelector(".net-vel").value = v.toFixed(2);
-    syncNetToRows(netId, "diam");
-    syncNetToRows(netId, "vel");
     recalcAll();
   };
 
@@ -440,7 +432,6 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
     const Q = parseFloat(net.querySelector(".net-flow").value) || 0;
     const v = velocityFromFlow(Q, dh);
     net.querySelector(".net-vel").value = v.toFixed(2);
-    syncNetToRows(netId, "vel");
     recalcAll();
   };
 
@@ -474,9 +465,7 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
       net.querySelector(".net-diam").value = closest;
       const v = velocityFromFlow(Q, closest / 1000);
       net.querySelector(".net-vel").value = v.toFixed(2);
-      syncNetToRows(netId, "diam");
     }
-    syncNetToRows(netId, "vel");
     recalcAll();
   };
 
