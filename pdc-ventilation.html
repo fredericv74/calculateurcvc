@@ -235,10 +235,15 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
         </div>
       </div>
       <div class="network-body open" id="${id}-body">
-        <div class="grid4" style="margin-bottom:.8rem">
-          <div><label>Nom du réseau</label><input class="net-name" value="Réseau ${networkCount}" oninput="recalcAll()" /></div>
+        <div style="margin-bottom:1rem;">
+          <label style="font-size:1rem; color:var(--accent); font-weight:600;">1 — Nom du réseau</label>
+          <input class="net-name" value="Réseau ${networkCount}" oninput="recalcAll()" style="font-size:1.1rem; font-weight:600; max-width:400px;" />
+        </div>
+
+        <h3 style="margin-top:1rem;">2 — Pertes de charge linéaires</h3>
+        <div class="grid4" style="margin-bottom:.5rem;">
           <div><label>Débit total (m³/h)</label><input type="number" class="net-flow" value="1000" min="0" step="10" oninput="onFlowChange('${id}')" onchange="onFlowChange('${id}')" /></div>
-          <div><label>Diamètre gaine (mm) — normes EN 1505</label>
+          <div><label>Diamètre gaine (mm) — EN 1505</label>
             <select class="net-diam" onchange="onDiamChange('${id}')">
               <option value="80">80</option><option value="100">100</option><option value="125">125</option>
               <option value="140">140</option><option value="160">160</option><option value="180">180</option>
@@ -250,12 +255,7 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
               <option value="1120">1120</option><option value="1250">1250</option>
             </select>
           </div>
-          <div><label>Vitesse (m/s) — auto depuis débit/diamètre</label><input type="number" class="net-vel" value="4" min="0.1" step="0.1" oninput="onVelChange('${id}')" onchange="onVelChange('${id}')" /></div>
-        </div>
-        <div class="grid4" style="margin-bottom:.8rem">
-          <div><label>Rugosité ε (mm) — galva: 0.15</label><input type="number" class="net-eps" value="0.15" step="0.01" oninput="recalcAll()" /></div>
-          <div><label>Viscosité cinématique ν (m²/s) — 20°C: 1.5e-5</label><input type="number" class="net-nu" value="0.000015" step="0.0000001" oninput="recalcAll()" /></div>
-          <div><label>Longueur totale (m)</label><input type="number" class="net-length" value="20" min="0" step="0.1" oninput="recalcAll()" /></div>
+          <div><label>Vitesse (m/s) — auto</label><input type="number" class="net-vel" value="4" min="0.1" step="0.1" oninput="onVelChange('${id}')" onchange="onVelChange('${id}')" /></div>
           <div><label>Type de section</label>
             <select class="net-shape" onchange="onShapeChange('${id}')">
               <option value="circ">Circulaire</option>
@@ -263,16 +263,19 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
             </select>
           </div>
         </div>
+        <div class="grid3" style="margin-bottom:.5rem;">
+          <div><label>Rugosité ε (mm) — galva: 0.15</label><input type="number" class="net-eps" value="0.15" step="0.01" oninput="recalcAll()" /></div>
+          <div><label>Viscosité cinématique ν (m²/s)</label><input type="number" class="net-nu" value="0.000015" step="0.0000001" oninput="recalcAll()" /></div>
+          <div><label>Longueur totale (m)</label><input type="number" class="net-length" value="20" min="0" step="0.1" oninput="recalcAll()" /></div>
+        </div>
         <div class="rect-dims" style="margin-bottom:.8rem; display:none; background:var(--card2); padding:.8rem 1rem; border-radius:8px; border:1px solid var(--accent);">
-          <strong style="color:var(--accent); font-size:.9rem;">Dimensions du conduit rectangulaire (EN 1505)</strong>
+          <strong style="color:var(--accent); font-size:.9rem;">Dimensions du conduit rectangulaire</strong>
           <div class="grid3" style="margin-top:.5rem;">
             <div><label>Largeur a (mm)</label><input type="number" class="net-a" value="400" min="1" oninput="onRectDimChange('${id}')" onchange="onRectDimChange('${id}')" /></div>
             <div><label>Hauteur b (mm)</label><input type="number" class="net-b" value="200" min="1" oninput="onRectDimChange('${id}')" onchange="onRectDimChange('${id}')" /></div>
             <div><label>Diamètre hydraulique Dh (mm) — auto</label><input type="number" class="net-dh" readonly style="background:transparent; font-weight:600; color:var(--accent2);" /></div>
           </div>
         </div>
-
-        <h3>Pertes de charge linéaires</h3>
         <table class="lin-table">
           <thead><tr>
             <th>Tronçon</th><th>Longueur L (m)</th><th>Diamètre D (mm)</th><th>Débit (m³/h)</th><th>Vitesse v (m/s)</th><th>Re</th><th>λ</th><th>Pdc lin. (Pa)</th><th></th>
@@ -281,10 +284,9 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
         </table>
         <div class="btn-row">
           <button class="btn secondary small" onclick="addLinRow('${id}')">+ Tronçon linéaire</button>
-          <span class="hint">Le premier tronçon reprend les valeurs du réseau.</span>
         </div>
 
-        <h3>Pertes de charge singulières</h3>
+        <h3 style="margin-top:1rem;">3 — Pertes de charge singulières</h3>
         <table class="sing-table">
           <thead><tr>
             <th>Élément</th><th>Type</th><th>ζ</th><th>Qté</th><th>Vitesse v (m/s)</th><th>Pdc sing. (Pa)</th><th></th>
@@ -295,7 +297,8 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
           <button class="btn secondary small" onclick="addSingRow('${id}')">+ Élément singulier</button>
         </div>
 
-        <div class="card" style="background:var(--card2); margin-top:.8rem;">
+        <h3 style="margin-top:1rem;">4 — Total du réseau</h3>
+        <div class="card" style="background:var(--card2); margin-top:.5rem;">
           <div class="grid4">
             <div><label>Σ Pdc linéaires (Pa)</label><input class="res-lin" readonly value="0" /></div>
             <div><label>Σ Pdc singulières (Pa)</label><input class="res-sing" readonly value="0" /></div>
