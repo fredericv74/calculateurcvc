@@ -43,7 +43,21 @@ h3 { font-size: 1rem; margin: .8rem 0 .4rem; color: var(--accent2); }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; }
 .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; }
-@media (max-width: 800px) { .grid2, .grid3, .grid4 { grid-template-columns: 1fr; } }
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.table-scroll table { min-width: 640px; }
+@media (max-width: 1100px) { .grid4 { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 800px) {
+  .grid2, .grid3, .grid4 { grid-template-columns: 1fr; }
+  body { padding: .8rem; }
+  h1 { font-size: 1.3rem; }
+  .export-bar { flex-direction: column; align-items: stretch; text-align: center; }
+  .export-bar .btn-row { justify-content: center; }
+  input, select { font-size: 16px; padding: .6rem .7rem; }
+  .btn { padding: .65rem 1.1rem; font-size: .95rem; }
+  .btn.small { padding: .5rem .8rem; font-size: .85rem; }
+  th, td { padding: .45rem .4rem; font-size: .8rem; }
+  .network-header { flex-wrap: wrap; gap: .4rem; }
+}
 label { display: block; font-size: .8rem; color: var(--dim); margin-bottom: .2rem; }
 input, select {
   width: 100%;
@@ -124,7 +138,7 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
 
 <div class="card">
   <h2>Récapitulatif du projet</h2>
-  <table class="summary-table" id="summaryTable">
+  <div class="table-scroll"><table class="summary-table" id="summaryTable">
     <thead>
       <tr>
         <th>Réseau</th><th>Débit (m³/h)</th><th>Longueur totale (m)</th>
@@ -135,12 +149,12 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
       <tr><td colspan="7" class="hint">Aucun réseau ajouté.</td></tr>
     </tbody>
     <tfoot id="summaryFoot"></tfoot>
-  </table>
+  </table></div>
 </div>
 
 <div class="card">
   <h2>Références — Coefficients ζ (pertes de charge singulières)</h2>
-  <table class="zeta-ref">
+  <div class="table-scroll"><table class="zeta-ref">
     <thead><tr><th>Élément</th><th>ζ</th><th>Élément</th><th>ζ</th></tr></thead>
     <tbody>
       <tr><td>Coude 90° lisse (R/D=1.5)</td><td>0.30</td><td>Té passage direct</td><td>0.10 – 0.30</td></tr>
@@ -150,7 +164,7 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
       <tr><td>Bouche de soufflage / reprise</td><td>0.50 – 2.00</td><td>Silencieux</td><td>0.40 – 0.60</td></tr>
       <tr><td>Filtre propre</td><td>0.50 – 1.00</td><td>Batterie chaude/froide</td><td>0.30 – 0.50</td></tr>
     </tbody>
-  </table>
+  </table></div>
   <p class="hint" style="margin-top:.5rem">Formule : Δp<sub>sing</sub> = ζ · ρ · v² / 2 &nbsp;|&nbsp; Δp<sub>lin</sub> = λ · (L/D) · ρ · v² / 2 &nbsp;|&nbsp; 1 mmCE ≈ 9.81 Pa</p>
 </div>
 
@@ -284,23 +298,23 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
             <div><label>Diamètre hydraulique Dh (mm) — auto</label><input type="number" class="net-dh" readonly style="background:transparent; font-weight:600; color:var(--accent2);" /></div>
           </div>
         </div>
-        <table class="lin-table">
+        <div class="table-scroll"><table class="lin-table">
           <thead><tr>
             <th>Tronçon</th><th>Longueur L (m)</th><th>Diamètre D (mm)</th><th>Débit (m³/h)</th><th>Vitesse v (m/s)</th><th>Re</th><th>λ</th><th>Pdc lin. (Pa)</th><th></th>
           </tr></thead>
           <tbody class="lin-body"></tbody>
-        </table>
+        </table></div>
         <div class="btn-row">
           <button class="btn secondary small" onclick="addLinRow('${id}')">+ Tronçon linéaire</button>
         </div>
 
         <h3 style="margin-top:1rem;">3 — Pertes de charge singulières</h3>
-        <table class="sing-table">
+        <div class="table-scroll"><table class="sing-table">
           <thead><tr>
             <th>Élément</th><th>Type</th><th>ζ</th><th>Qté</th><th>Diamètre D (mm)</th><th>Vitesse v (m/s) auto</th><th>Pdc sing. (Pa)</th><th></th>
           </tr></thead>
           <tbody class="sing-body"></tbody>
-        </table>
+        </table></div>
         <div class="btn-row">
           <button class="btn secondary small" onclick="addSingRow('${id}')">+ Élément singulier</button>
         </div>
