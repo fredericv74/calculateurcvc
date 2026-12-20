@@ -222,6 +222,21 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
   function addNetwork() {
     networkCount++;
     const id = "net" + networkCount;
+    // Hérite des paramètres du dernier réseau existant si présent
+    const existing = document.querySelectorAll(".network-block");
+    let defFlow = 1000, defDiam = 315, defVel = 4, defEps = 0.15, defNu = 0.000015, defLen = 20, defShape = "circ", defA = 400, defB = 200;
+    if (existing.length > 0) {
+      const last = existing[existing.length - 1];
+      defFlow = parseFloat(last.querySelector(".net-flow").value) || defFlow;
+      defDiam = parseFloat(last.querySelector(".net-diam").value) || defDiam;
+      defVel = parseFloat(last.querySelector(".net-vel").value) || defVel;
+      defEps = parseFloat(last.querySelector(".net-eps").value) || defEps;
+      defNu = parseFloat(last.querySelector(".net-nu").value) || defNu;
+      defLen = parseFloat(last.querySelector(".net-length").value) || defLen;
+      defShape = last.querySelector(".net-shape").value || defShape;
+      defA = parseFloat(last.querySelector(".net-a").value) || defA;
+      defB = parseFloat(last.querySelector(".net-b").value) || defB;
+    }
     const container = document.getElementById("networksContainer");
     const div = document.createElement("div");
     div.className = "network-block";
@@ -242,37 +257,30 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
 
         <h3 style="margin-top:1rem;">2 — Pertes de charge linéaires</h3>
         <div class="grid4" style="margin-bottom:.5rem;">
-          <div><label>Débit total (m³/h)</label><input type="number" class="net-flow" value="1000" min="0" step="10" oninput="onFlowChange('${id}')" onchange="onFlowChange('${id}')" /></div>
+          <div><label>Débit total (m³/h)</label><input type="number" class="net-flow" value="${defFlow}" min="0" step="10" oninput="onFlowChange('${id}')" onchange="onFlowChange('${id}')" /></div>
           <div><label>Diamètre gaine (mm) — EN 1505</label>
             <select class="net-diam" onchange="onDiamChange('${id}')">
-              <option value="80">80</option><option value="100">100</option><option value="125">125</option>
-              <option value="140">140</option><option value="160">160</option><option value="180">180</option>
-              <option value="200">200</option><option value="224">224</option><option value="250">250</option>
-              <option value="280">280</option><option value="315" selected>315</option><option value="355">355</option>
-              <option value="400">400</option><option value="450">450</option><option value="500">500</option>
-              <option value="560">560</option><option value="630">630</option><option value="710">710</option>
-              <option value="800">800</option><option value="900">900</option><option value="1000">1000</option>
-              <option value="1120">1120</option><option value="1250">1250</option>
+              ${[80,100,125,140,160,180,200,224,250,280,315,355,400,450,500,560,630,710,800,900,1000,1120,1250].map(d => `<option value="${d}"${d===defDiam?' selected':''}>${d}</option>`).join("")}
             </select>
           </div>
-          <div><label>Vitesse (m/s) — auto</label><input type="number" class="net-vel" value="4" min="0.1" step="0.1" oninput="onVelChange('${id}')" onchange="onVelChange('${id}')" /></div>
+          <div><label>Vitesse (m/s) — auto</label><input type="number" class="net-vel" value="${defVel}" min="0.1" step="0.1" oninput="onVelChange('${id}')" onchange="onVelChange('${id}')" /></div>
           <div><label>Type de section</label>
             <select class="net-shape" onchange="onShapeChange('${id}')">
-              <option value="circ">Circulaire</option>
-              <option value="rect">Rectangulaire</option>
+              <option value="circ"${defShape==='circ'?' selected':''}>Circulaire</option>
+              <option value="rect"${defShape==='rect'?' selected':''}>Rectangulaire</option>
             </select>
           </div>
         </div>
         <div class="grid3" style="margin-bottom:.5rem;">
-          <div><label>Rugosité ε (mm) — galva: 0.15</label><input type="number" class="net-eps" value="0.15" step="0.01" oninput="recalcAll()" /></div>
-          <div><label>Viscosité cinématique ν (m²/s)</label><input type="number" class="net-nu" value="0.000015" step="0.0000001" oninput="recalcAll()" /></div>
-          <div><label>Longueur totale (m)</label><input type="number" class="net-length" value="20" min="0" step="0.1" oninput="recalcAll()" /></div>
+          <div><label>Rugosité ε (mm) — galva: 0.15</label><input type="number" class="net-eps" value="${defEps}" step="0.01" oninput="recalcAll()" /></div>
+          <div><label>Viscosité cinématique ν (m²/s)</label><input type="number" class="net-nu" value="${defNu}" step="0.0000001" oninput="recalcAll()" /></div>
+          <div><label>Longueur totale (m)</label><input type="number" class="net-length" value="${defLen}" min="0" step="0.1" oninput="recalcAll()" /></div>
         </div>
         <div class="rect-dims" style="margin-bottom:.8rem; display:none; background:var(--card2); padding:.8rem 1rem; border-radius:8px; border:1px solid var(--accent);">
           <strong style="color:var(--accent); font-size:.9rem;">Dimensions du conduit rectangulaire</strong>
           <div class="grid3" style="margin-top:.5rem;">
-            <div><label>Largeur a (mm)</label><input type="number" class="net-a" value="400" min="1" oninput="onRectDimChange('${id}')" onchange="onRectDimChange('${id}')" /></div>
-            <div><label>Hauteur b (mm)</label><input type="number" class="net-b" value="200" min="1" oninput="onRectDimChange('${id}')" onchange="onRectDimChange('${id}')" /></div>
+            <div><label>Largeur a (mm)</label><input type="number" class="net-a" value="${defA}" min="1" oninput="onRectDimChange('${id}')" onchange="onRectDimChange('${id}')" /></div>
+            <div><label>Hauteur b (mm)</label><input type="number" class="net-b" value="${defB}" min="1" oninput="onRectDimChange('${id}')" onchange="onRectDimChange('${id}')" /></div>
             <div><label>Diamètre hydraulique Dh (mm) — auto</label><input type="number" class="net-dh" readonly style="background:transparent; font-weight:600; color:var(--accent2);" /></div>
           </div>
         </div>
