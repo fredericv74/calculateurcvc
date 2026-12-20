@@ -336,7 +336,7 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
       .map(d => `<option value="${d}"${d===dNet?' selected':''}>${d}</option>`).join("");
     row.innerHTML = `
       <td>T${idx}</td>
-      <td><input type="number" class="l-len" value="${lNet / Math.max(tbody.children.length + 1, 1)}" min="0" step="0.1" oninput="recalcAll()" /></td>
+      <td><input type="number" class="l-len" value="${lNet}" min="0" step="0.1" oninput="recalcAll()" /></td>
       <td><select class="l-diam" onchange="recalcAll()">${diamOptions}</select></td>
       <td><input type="number" class="l-flow" value="${qNet}" min="0" step="10" oninput="recalcAll()" /></td>
       <td><input type="number" class="l-vel" value="" readonly style="background:transparent;" /></td>
