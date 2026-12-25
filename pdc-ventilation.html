@@ -191,6 +191,26 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
   <p class="hint" style="margin-top:.5rem">La vitesse du réseau est automatiquement comparée à cette limite : elle passe en <span style="color:var(--danger); font-weight:600;">rouge</span> si elle est dépassée.</p>
 </div>
 
+<div class="card">
+  <h2>Rugosités ε des matériaux de gaines (ventilation)</h2>
+  <div class="table-scroll">
+  <table class="zeta-ref">
+    <thead><tr><th>Matériau</th><th>ε (mm)</th></tr></thead>
+    <tbody>
+      <tr><td>Tôle galvanisée lisse (neuve)</td><td>0,15</td></tr>
+      <tr><td>Tôle galvanisée usagée / oxydée</td><td>0,40</td></tr>
+      <tr><td>Acier inoxydable</td><td>0,05</td></tr>
+      <tr><td>Aluminium</td><td>0,05</td></tr>
+      <tr><td>PVC / plastique lisse</td><td>0,01</td></tr>
+      <tr><td>Gaine flexible aluminium</td><td>0,50</td></tr>
+      <tr><td>Conduit souple isolé</td><td>1,00</td></tr>
+      <tr><td>Béton lisse</td><td>0,30</td></tr>
+      <tr><td>Béton brut</td><td>3,00</td></tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+
 <script>
 (function () {
   let networkCount = 0;
@@ -339,7 +359,7 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
         </div>
         <div class="table-scroll"><table class="lin-table">
           <thead><tr>
-            <th>Tronçon</th><th>Longueur L (m)</th><th>Diamètre D (mm)</th><th>Débit (m³/h)</th><th>Vitesse v (m/s)</th><th>Re</th><th>λ</th><th>Pdc lin. (Pa)</th><th></th>
+            <th>Tronçon</th><th>Longueur L (m)</th><th>Diamètre D (mm)</th><th>Débit (m³/h)</th><th>Matériau (ε mm)</th><th>Vitesse v (m/s)</th><th>Re</th><th>λ</th><th>Pdc lin. (Pa)</th><th></th>
           </tr></thead>
           <tbody class="lin-body"></tbody>
         </table></div>
@@ -385,6 +405,19 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
     }
   };
 
+  const MATERIALS = [
+    { label: "Tôle galva lisse (neuve) — ε=0,15 mm", eps: 0.15 },
+    { label: "Tôle galva usagée/oxydée — ε=0,40 mm", eps: 0.40 },
+    { label: "Acier inoxydable — ε=0,05 mm", eps: 0.05 },
+    { label: "Aluminium — ε=0,05 mm", eps: 0.05 },
+    { label: "PVC / plastique lisse — ε=0,01 mm", eps: 0.01 },
+    { label: "Gaine flexible alu — ε=0,50 mm", eps: 0.50 },
+    { label: "Conduit souple isolé — ε=1,00 mm", eps: 1.00 },
+    { label: "Béton lisse — ε=0,30 mm", eps: 0.30 },
+    { label: "Béton brut — ε=3,00 mm", eps: 3.00 },
+    { label: "Autre (ε manuel)", eps: 0.15 }
+  ];
+
   window.addLinRow = function (netId) {
     const net = document.getElementById(netId);
     const tbody = net.querySelector(".lin-body");
@@ -394,13 +427,16 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
     const dNet = parseFloat(net.querySelector(".net-diam").value) || 315;
     const qNet = parseFloat(net.querySelector(".net-flow").value) || 1000;
     const lNet = parseFloat(net.querySelector(".net-length").value) || 20;
+    const epsNet = parseFloat(net.querySelector(".net-eps").value) || 0.15;
     const diamOptions = [80,100,125,140,160,180,200,224,250,280,315,355,400,450,500,560,630,710,800,900,1000,1120,1250]
       .map(d => `<option value="${d}"${d===dNet?' selected':''}>${d}</option>`).join("");
+    const matOptions = MATERIALS.map((m, i) => `<option value="${i}" data-eps="${m.eps}"${m.eps===epsNet?' selected':''}>${m.label}</option>`).join("");
     row.innerHTML = `
       <td>T${idx}</td>
       <td><input type="number" class="l-len" value="${lNet}" min="0" step="0.1" oninput="recalcAll()" /></td>
       <td><select class="l-diam" onchange="recalcAll()">${diamOptions}</select></td>
       <td><input type="number" class="l-flow" value="${qNet}" min="0" step="10" oninput="recalcAll()" /></td>
+      <td><select class="l-mat" onchange="onMatChange(this)">${matOptions}</select><input type="hidden" class="l-eps" value="${epsNet}" /></td>
       <td><input type="number" class="l-vel" value="" readonly style="background:transparent;" /></td>
       <td><input type="number" class="l-re" value="" readonly style="background:transparent;" /></td>
       <td><input type="number" class="l-lambda" value="" readonly style="background:transparent;" step="0.001" /></td>
@@ -433,6 +469,12 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
       <td><button class="btn danger small" onclick="this.closest('tr').remove(); recalcAll();">✕</button></td>
     `;
     tbody.appendChild(row);
+    recalcAll();
+  };
+
+  window.onMatChange = function (sel) {
+    const eps = sel.options[sel.selectedIndex].getAttribute("data-eps");
+    sel.closest("td").querySelector(".l-eps").value = eps;
     recalcAll();
   };
 
@@ -590,6 +632,7 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
         const L = parseFloat(tr.querySelector(".l-len").value) || 0;
         let Dmm = parseFloat(tr.querySelector(".l-diam").value) || diamMm;
         const Q = parseFloat(tr.querySelector(".l-flow").value) || 0;
+        const epsRow = (parseFloat(tr.querySelector(".l-eps").value) || eps * 1000) / 1000;
         let D = Dmm / 1000;
         if (shape === "rect") {
           const a = (parseFloat(net.querySelector(".net-a").value) || 400) / 1000;
@@ -598,8 +641,8 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
         }
         const v = velocityFromFlow(Q, D);
         const Re = reynolds(v, D, nu);
-        const lambda = frictionFactor(Re, eps, D);
-        const pdc = pdcLineaire(L, D, v, rho, eps, nu);
+        const lambda = frictionFactor(Re, epsRow, D);
+        const pdc = pdcLineaire(L, D, v, rho, epsRow, nu);
         tr.querySelector(".l-vel").value = v.toFixed(2);
         tr.querySelector(".l-re").value = Re.toFixed(0);
         tr.querySelector(".l-lambda").value = lambda.toFixed(4);
@@ -702,13 +745,15 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
       const name = net.querySelector(".net-name").value;
       csv.push(`DÉTAIL RÉSEAU: ${name}`);
       csv.push("PDc LINÉAIRES");
-      csv.push("Tronçon;Longueur L (m);Diamètre D (mm);Débit (m3/h);Vitesse v (m/s);Re;Lambda;Pdc lin (Pa)");
+      csv.push("Tronçon;Longueur L (m);Diamètre D (mm);Débit (m3/h);Matériau;Rugosité ε (mm);Vitesse v (m/s);Re;Lambda;Pdc lin (Pa)");
       net.querySelectorAll(".lin-body tr").forEach((tr, i) => {
         csv.push([
           `T${i+1}`,
           tr.querySelector(".l-len").value,
           tr.querySelector(".l-diam").value,
           tr.querySelector(".l-flow").value,
+          `"${tr.querySelector(".l-mat").options[tr.querySelector(".l-mat").selectedIndex].text}"`,
+          tr.querySelector(".l-eps").value,
           tr.querySelector(".l-vel").value,
           tr.querySelector(".l-re").value,
           tr.querySelector(".l-lambda").value,
