@@ -136,6 +136,11 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
 
 <div id="networksContainer"></div>
 
+<div class="card" id="emptyState" style="text-align:center; padding:2rem;">
+  <p style="color:var(--dim); margin-bottom:1rem;">Aucun réseau. Cliquez sur le bouton ci-dessous pour commencer.</p>
+  <button class="btn" onclick="addNetwork()" style="font-size:1.05rem; padding:.8rem 1.6rem;">+ Ajouter un réseau</button>
+</div>
+
 <div class="card">
   <h2>Récapitulatif du projet</h2>
   <div class="table-scroll"><table class="summary-table" id="summaryTable">
@@ -590,7 +595,9 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
     });
 
     const foot = document.getElementById("summaryFoot");
+    const emptyState = document.getElementById("emptyState");
     if (networks.length > 0) {
+      emptyState.style.display = "none";
       foot.innerHTML = `
         <tr class="total-row">
           <td>TOTAL PROJET</td><td></td><td></td>
@@ -601,6 +608,7 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
         </tr>`;
     } else {
       foot.innerHTML = "";
+      emptyState.style.display = "block";
       summaryBody.innerHTML = '<tr><td colspan="7" class="hint">Aucun réseau ajouté.</td></tr>';
     }
   }
