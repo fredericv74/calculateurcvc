@@ -146,12 +146,12 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
   <div class="table-scroll"><table class="summary-table" id="summaryTable">
     <thead>
       <tr>
-        <th>Réseau</th><th>Débit (m³/h)</th><th>Longueur totale (m)</th>
+        <th>Réseau</th><th>Longueur totale (m)</th>
         <th>Pdc linéaires (Pa)</th><th>Pdc singulières (Pa)</th><th>Pdc totale (Pa)</th><th>Pdc totale (mmCE)</th>
       </tr>
     </thead>
     <tbody id="summaryBody">
-      <tr><td colspan="7" class="hint">Aucun réseau ajouté.</td></tr>
+      <tr><td colspan="6" class="hint">Aucun réseau ajouté.</td></tr>
     </tbody>
     <tfoot id="summaryFoot"></tfoot>
   </table></div>
@@ -634,7 +634,6 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td>${name}</td>
-        <td>${flowNet.toFixed(0)}</td>
         <td>${totalLen.toFixed(1)}</td>
         <td>${sumLin.toFixed(1)}</td>
         <td>${sumSing.toFixed(1)}</td>
@@ -650,7 +649,7 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
       emptyState.style.display = "none";
       foot.innerHTML = `
         <tr class="total-row">
-          <td>TOTAL PROJET</td><td></td><td></td>
+          <td>TOTAL PROJET</td><td></td>
           <td>${grandLin.toFixed(1)}</td>
           <td>${grandSing.toFixed(1)}</td>
           <td>${grandTot.toFixed(1)}</td>
@@ -659,7 +658,7 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
     } else {
       foot.innerHTML = "";
       emptyState.style.display = "block";
-      summaryBody.innerHTML = '<tr><td colspan="7" class="hint">Aucun réseau ajouté.</td></tr>';
+      summaryBody.innerHTML = '<tr><td colspan="6" class="hint">Aucun réseau ajouté.</td></tr>';
     }
   }
 
