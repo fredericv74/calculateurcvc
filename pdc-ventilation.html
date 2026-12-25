@@ -173,6 +173,24 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
   <p class="hint" style="margin-top:.5rem">Formule : Δp<sub>sing</sub> = ζ · ρ · v² / 2 &nbsp;|&nbsp; Δp<sub>lin</sub> = λ · (L/D) · ρ · v² / 2 &nbsp;|&nbsp; 1 mmCE ≈ 9.81 Pa</p>
 </div>
 
+<div class="card">
+  <h2>Vitesses limites SIA 382/1 (chiffre 5.7.4 — valeurs SIA 2024) selon débit volumique</h2>
+  <div class="table-scroll">
+  <table class="zeta-ref">
+    <thead><tr><th>Débit volumique max</th><th>Vitesse limite conduit</th></tr></thead>
+    <tbody>
+      <tr><td>Jusqu'à 40 m³/h</td><td>2,5 m/s</td></tr>
+      <tr><td>Jusqu'à 250 m³/h</td><td>3,0 m/s</td></tr>
+      <tr><td>Jusqu'à 500 m³/h</td><td>4,0 m/s</td></tr>
+      <tr><td>Jusqu'à 1 000 m³/h</td><td>5,0 m/s</td></tr>
+      <tr><td>Jusqu'à 2 500 m³/h</td><td>6,0 m/s</td></tr>
+      <tr><td>Au-dessus de 2 500 m³/h</td><td>7,0 m/s</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="hint" style="margin-top:.5rem">La vitesse du réseau est automatiquement comparée à cette limite : elle passe en <span style="color:var(--danger); font-weight:600;">rouge</span> si elle est dépassée.</p>
+</div>
+
 <script>
 (function () {
   let networkCount = 0;
@@ -193,6 +211,21 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
     { label: "Batterie chaude/froide", zeta: 0.40 },
     { label: "Autre (ζ manuel)", zeta: 1.00 }
   ];
+
+  // Vitesses limites SIA 382/1 (chiffre 5.7.4, valeurs SIA 2024) selon débit volumique max
+  const SIA_VMAX = [
+    { maxQ: 40, v: 2.5 },
+    { maxQ: 250, v: 3.0 },
+    { maxQ: 500, v: 4.0 },
+    { maxQ: 1000, v: 5.0 },
+    { maxQ: 2500, v: 6.0 },
+    { maxQ: Infinity, v: 7.0 }
+  ];
+
+  function siaVmax(Q) {
+    for (const row of SIA_VMAX) { if (Q <= row.maxQ) return row.v; }
+    return 7.0;
+  }
 
   function getRho() {
     return parseFloat(document.getElementById("rhoAir").value) || RHO_DEFAULT;
@@ -283,6 +316,7 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
             </select>
           </div>
           <div><label>Vitesse (m/s) — auto</label><input type="number" class="net-vel" value="${defVel}" min="0.1" step="0.1" oninput="onVelChange('${id}')" onchange="onVelChange('${id}')" /></div>
+          <div><label>Vitesse limite SIA 382/1 (m/s) — auto selon débit</label><input type="number" class="net-vmax" readonly style="background:transparent; color:var(--warn); font-weight:600;" /></div>
           <div><label>Type de section</label>
             <select class="net-shape" onchange="onShapeChange('${id}')">
               <option value="circ"${defShape==='circ'?' selected':''}>Circulaire</option>
@@ -515,6 +549,21 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
       const flowNet = parseFloat(net.querySelector(".net-flow").value) || 0;
       const velNet = parseFloat(net.querySelector(".net-vel").value) || 0;
       const lenNet = parseFloat(net.querySelector(".net-length").value) || 0;
+
+      // Vitesse limite SIA 382/1 selon débit + alerte si dépassée
+      const vmax = siaVmax(flowNet);
+      const vmaxInput = net.querySelector(".net-vmax");
+      vmaxInput.value = vmax.toFixed(1);
+      const velInput = net.querySelector(".net-vel");
+      if (velNet > vmax) {
+        velInput.style.borderColor = "var(--danger)";
+        velInput.style.color = "var(--danger)";
+        vmaxInput.style.color = "var(--danger)";
+      } else {
+        velInput.style.borderColor = "";
+        velInput.style.color = "";
+        vmaxInput.style.color = "var(--warn)";
+      }
 
       // show/hide rect dims
       const rectDiv = net.querySelector(".rect-dims");
