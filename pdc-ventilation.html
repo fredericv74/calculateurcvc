@@ -345,7 +345,12 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
           </div>
         </div>
         <div class="grid3" style="margin-bottom:.5rem;">
-          <div><label>Rugosité ε (mm) — galva: 0.15</label><input type="number" class="net-eps" value="${defEps}" step="0.01" oninput="recalcAll()" /></div>
+          <div><label>Matériau gaine (rugosité ε)</label>
+            <select class="net-mat" onchange="onNetMatChange('${id}')">
+              ${MATERIALS.map((m, i) => `<option value="${i}" data-eps="${m.eps}"${m.eps===defEps?' selected':''}>${m.label}</option>`).join("")}
+            </select>
+            <input type="hidden" class="net-eps" value="${defEps}" />
+          </div>
           <div><label>Viscosité cinématique ν (m²/s)</label><input type="number" class="net-nu" value="${defNu}" step="0.0000001" oninput="recalcAll()" /></div>
           <div><label>Longueur totale (m)</label><input type="number" class="net-length" value="${defLen}" min="0" step="0.1" oninput="recalcAll()" /></div>
         </div>
@@ -469,6 +474,14 @@ td input, td select { padding: .25rem .4rem; font-size: .82rem; }
       <td><button class="btn danger small" onclick="this.closest('tr').remove(); recalcAll();">✕</button></td>
     `;
     tbody.appendChild(row);
+    recalcAll();
+  };
+
+  window.onNetMatChange = function (netId) {
+    const net = document.getElementById(netId);
+    const sel = net.querySelector(".net-mat");
+    const eps = sel.options[sel.selectedIndex].getAttribute("data-eps");
+    net.querySelector(".net-eps").value = eps;
     recalcAll();
   };
 
